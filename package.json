@@ -1,0 +1,44 @@
+{
+  "name": "cinema-ticket-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "",
+  "keywords": [],
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @cinema/shared build && pnpm -r --parallel dev",
+    "dev:api": "pnpm --filter @cinema/api dev",
+    "dev:web": "pnpm --filter @cinema/web dev",
+    "build": "pnpm --filter @cinema/shared build && pnpm -r --filter '!@cinema/shared' build",
+    "lint": "oxlint --ignore-pattern '**/dist/**'",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "typecheck": "pnpm --filter @cinema/shared build && pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2001"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
+      "oxlint",
+      "oxfmt --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,jsonc,css,md,yaml,yml}": "oxfmt --no-error-on-unmatched-pattern"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.30.1"
+}
