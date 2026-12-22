@@ -4,7 +4,7 @@ import {
   isValidSeatIdForTemplate,
   ROOM_TEMPLATES,
   SeatIdSchema,
-} from "./room-templates.js";
+} from "../src/room-templates.js";
 
 describe("room templates", () => {
   it("defines fixed seat counts for all three templates", () => {

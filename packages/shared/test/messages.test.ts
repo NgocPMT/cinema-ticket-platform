@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BookingQueueMessageSchema, OrderResultCallbackSchema } from "./messages.js";
+import { BookingQueueMessageSchema, OrderResultCallbackSchema } from "../src/messages.js";
 
 const VALID_UUID_1 = "11111111-1111-4111-8111-111111111111";
 const VALID_UUID_2 = "22222222-2222-4222-8222-222222222222";

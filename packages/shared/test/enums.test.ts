@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { OrderStatusSchema, RoleSchema, RoomTemplateIdSchema, SeatStatusSchema } from "./enums.js";
+import {
+  OrderStatusSchema,
+  RoleSchema,
+  RoomTemplateIdSchema,
+  SeatStatusSchema,
+} from "../src/enums.js";
 
 describe("domain enums", () => {
   it("validates allowed roles and rejects unknown values", () => {
