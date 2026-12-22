@@ -1,0 +1,6 @@
+In the context of setting up a new repository for a full-TypeScript tech stack
+facing the need for developer experience and speed of development,
+we decided to use a monorepo with pnpm workspaces
+and neglected a multi-repo setup or heavier monorepo orchestration like Turborepo/Nx,
+to achieve simpler code sharing, a single source of truth for Zod schemas and types, and minimal tooling overhead,
+accepting more complex CI/CD, Docker/build configuration, and manual build ordering with task caching.
