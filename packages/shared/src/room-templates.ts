@@ -35,6 +35,9 @@ export const ROOM_TEMPLATES = {
 
 const SEAT_ID_PATTERN = /^([A-Z])([1-9][0-9]*)$/;
 
+// ASCII code for "A"; maps row indexes to letters (0 -> "A", 1 -> "B", ...).
+const ASCII_UPPERCASE_A = 65;
+
 export const SeatIdSchema = z.string().regex(SEAT_ID_PATTERN, {
   message: "Seat ID must be an uppercase row letter followed by a seat number (e.g. A1)",
 });
@@ -45,7 +48,7 @@ export function generateSeatIds(templateId: RoomTemplateId): string[] {
   const seats: string[] = [];
 
   for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
-    const rowLetter = String.fromCharCode(65 + rowIndex);
+    const rowLetter = String.fromCharCode(ASCII_UPPERCASE_A + rowIndex);
     for (let col = 1; col <= cols; col++) {
       seats.push(`${rowLetter}${col}`);
     }
@@ -63,7 +66,8 @@ export function isValidSeatIdForTemplate(templateId: RoomTemplateId, seatId: str
   const rowLetter = match[1];
   const colNumber = Number(match[2]);
   const { rows, cols } = ROOM_TEMPLATES[templateId];
-  const rowIndex = rowLetter.charCodeAt(0) - 65;
+  // Convert the row letter back to a zero-based index ("A" -> 0, "B" -> 1, ...).
+  const rowIndex = rowLetter.charCodeAt(0) - ASCII_UPPERCASE_A;
 
   return rowIndex >= 0 && rowIndex < rows && colNumber >= 1 && colNumber <= cols;
 }
