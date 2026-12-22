@@ -1,0 +1,50 @@
+services:
+  localstack:
+    image: localstack/localstack:latest
+    container_name: localstack_ctp
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN}
+      SERVICES: s3,sqs,dynamodb
+    volumes:
+      - ./localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres_ctp
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: cinema-ticket
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  redis:
+    image: redis:8-alpine
+    container_name: redis_ctp
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+
+  mailpit:
+    image: axllent/mailpit:v1
+    container_name: mailpit_ctp
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 5000
+      MP_DATABASE: /data/mailpit.db
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    volumes:
+      - mailpitdata:/data
+
+volumes:
+  pgdata:
+  redisdata:
+  mailpitdata:
