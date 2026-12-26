@@ -1,3 +1,54 @@
-pnpm typecheck
-pnpm test
-pnpm build
+set -eu
+
+if ! CHANGED="$(git diff --name-only origin/main...HEAD 2>/dev/null)"; then
+  pnpm typecheck
+  pnpm test
+  pnpm build
+  exit 0
+fi
+
+RUN_SHARED=false
+RUN_API=false
+RUN_WEB=false
+
+while IFS= read -r file; do
+  [ -z "$file" ] && continue
+  case "$file" in
+    package.json|pnpm-lock.yaml|pnpm-workspace.yaml|packages/shared/*)
+      RUN_SHARED=true
+      RUN_API=true
+      RUN_WEB=true
+      ;;
+    apps/api/*)
+      RUN_API=true
+      ;;
+    apps/web/*)
+      RUN_WEB=true
+      ;;
+  esac
+done <<EOF
+$CHANGED
+EOF
+
+if [ "$RUN_SHARED" = false ] && [ "$RUN_API" = false ] && [ "$RUN_WEB" = false ]; then
+  echo "No app or package changes; skipping pre-push checks."
+  exit 0
+fi
+
+pnpm --filter @cinema/shared build
+
+if [ "$RUN_SHARED" = true ]; then
+  pnpm --filter @cinema/shared typecheck
+  pnpm --filter @cinema/shared test
+fi
+
+if [ "$RUN_API" = true ]; then
+  pnpm --filter @cinema/api typecheck
+  pnpm --filter @cinema/api test
+  pnpm --filter @cinema/api build
+fi
+
+if [ "$RUN_WEB" = true ]; then
+  pnpm --filter @cinema/web typecheck
+  pnpm --filter @cinema/web build
+fi
