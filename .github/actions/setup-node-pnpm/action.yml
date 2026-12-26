@@ -1,11 +1,5 @@
 name: Setup Node and pnpm
-description: Install pnpm (from packageManager), set up Node.js with pnpm cache, and install dependencies.
-
-inputs:
-  node-version:
-    description: Node.js version to use
-    required: false
-    default: "24"
+description: Install pnpm (from packageManager), set up Node.js (from engines.node) with pnpm cache, and install dependencies.
 
 runs:
   using: composite
@@ -16,7 +10,7 @@ runs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: ${{ inputs.node-version }}
+        node-version-file: package.json
         cache: pnpm
 
     - name: Install dependencies
