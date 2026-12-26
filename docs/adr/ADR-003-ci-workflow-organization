@@ -1,0 +1,9 @@
+In the context of setting up Continuous Integration (CI) workflow,
+facing the need for fast check execution and minimal GitHub Actions cost,
+we decided to keep all checks for each workspace inside a single CI job
+and neglected splitting each check into parallel jobs or single-use composite actions
+to achieve faster total CI runtime, fewer billed GitHub Actions minutes
+and lower YAML overhead, 
+accepting that there is no parallelism within a workspace job,
+vaguer PR status semantics,
+and having to rerun all steps in a job when one failed.
