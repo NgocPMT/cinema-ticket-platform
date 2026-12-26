@@ -1,0 +1,8 @@
+In the context of choosing an authentication mechanism for multi-replica API,
+facing the need for stateless authentication and no extra storage consumption,
+we decided to use JWT
+and neglected server-side sessions
+to achieve zero extra session table queries per request,
+no DB consumption for storing sessions and simpler horizontal scaling across replicas
+accepting larger request header size
+and that we need to handle stale token when revoked from the server.
