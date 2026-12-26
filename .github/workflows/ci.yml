@@ -16,6 +16,8 @@ concurrency:
 jobs:
   lint-and-format:
     name: Lint & Format
+    needs: [changes]
+    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,6 +36,7 @@ jobs:
     name: Detect Changes
     runs-on: ubuntu-latest
     outputs:
+      lint: ${{ steps.filter.outputs.lint }}
       shared: ${{ steps.filter.outputs.shared }}
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -46,6 +49,20 @@ jobs:
         uses: dorny/paths-filter@v3
         with:
           filters: |
+            lint:
+              - 'apps/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.oxlintrc.json'
+              - '.oxfmtrc.json'
+              - '.github/**'
+              - '**/*.md'
+              - '**/*.yml'
+              - '**/*.yaml'
+              - '**/*.json'
+              - '**/*.jsonc'
             shared:
               - 'packages/shared/**'
               - 'package.json'
