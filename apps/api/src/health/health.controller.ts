@@ -1,9 +1,13 @@
 import { Controller, Get } from "@nestjs/common";
 import { HealthCheck, HealthCheckService } from "@nestjs/terminus";
+import { HealthService } from "./health.service.js";
 
 @Controller("health")
 export class HealthController {
-  constructor(private readonly health: HealthCheckService) {}
+  constructor(
+    private readonly health: HealthCheckService,
+    private readonly healthService: HealthService,
+  ) {}
 
   @Get("live")
   @HealthCheck()
@@ -14,7 +18,6 @@ export class HealthController {
   @Get("ready")
   @HealthCheck()
   ready() {
-    // Database and Redis indicators will be added when those modules are introduced.
-    return this.health.check([]);
+    return this.health.check([() => this.healthService.isDatabaseHealthy("database")]);
   }
 }

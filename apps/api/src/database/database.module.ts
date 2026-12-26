@@ -1,0 +1,20 @@
+import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { DrizzleModule } from "@nestjs/drizzle";
+import { drizzle } from "drizzle-orm/node-postgres";
+import type { EnvConfig } from "../config/env.schema.js";
+import * as schema from "./schema.js";
+
+@Module({
+  imports: [
+    DrizzleModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<EnvConfig, true>) => ({
+        drizzle,
+        connection: configService.get("DATABASE_URL", { infer: true }),
+        schema,
+      }),
+    }),
+  ],
+})
+export class DatabaseModule {}

@@ -25,8 +25,11 @@ describe("HealthController (integration)", () => {
     expect(res.body).toMatchObject({ status: "ok" });
   });
 
-  it("GET /health/ready returns 200 ok", async () => {
+  it("GET /health/ready returns 200 ok with database up", async () => {
     const res = await request(app.getHttpServer()).get("/health/ready").expect(200);
-    expect(res.body).toMatchObject({ status: "ok" });
+    expect(res.body).toMatchObject({
+      status: "ok",
+      details: { database: { status: "up" } },
+    });
   });
 });
