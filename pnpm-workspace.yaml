@@ -2,6 +2,9 @@ packages:
   - "apps/*"
   - "packages/*"
 
+allowBuilds:
+  esbuild: false
+
 catalog:
   typescript: ^6.0.0
   zod: ^4.6.0
