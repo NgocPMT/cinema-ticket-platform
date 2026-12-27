@@ -73,6 +73,7 @@ jobs:
             backend:
               - 'apps/api/**'
               - 'packages/shared/**'
+              - 'localstack/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -107,11 +108,29 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      localstack:
+        image: localstack/localstack:latest
+        env:
+          LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
+          SERVICES: s3,sqs,dynamodb
+        ports:
+          - 4566:4566
+        options: >-
+          --health-cmd "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health')\""
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     env:
       NODE_ENV: test
       CORS_ORIGIN: http://localhost:5173
       DATABASE_URL: postgresql://postgres:admin@127.0.0.1:5432/cinema-ticket
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://localhost:4566
+      S3_PUBLIC_ENDPOINT_URL: http://localhost:4566
+      S3_FORCE_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
 
     steps:
       - name: Checkout
@@ -139,6 +158,9 @@ jobs:
 
       - name: API unit tests
         run: pnpm --filter @cinema/api test
+
+      - name: Initialize LocalStack resources
+        run: bash localstack/init-aws.sh
 
       - name: Run database migrations
         run: pnpm --filter @cinema/api db:migrate
