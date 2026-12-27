@@ -31,5 +31,11 @@ export const registerCustomerSchema = z.strictObject({
   password: registrationPasswordSchema,
 });
 
+export const loginSchema = z.strictObject({
+  email: emailSchema,
+  password: z.string().min(1).max(128),
+});
+
 export type RegisterManagerInput = z.infer<typeof registerManagerSchema>;
 export type RegisterCustomerInput = z.infer<typeof registerCustomerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

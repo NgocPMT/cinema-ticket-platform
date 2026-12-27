@@ -1,4 +1,8 @@
-import { registerCustomerSchema, registerManagerSchema } from "../../src/auth/auth.schemas.js";
+import {
+  loginSchema,
+  registerCustomerSchema,
+  registerManagerSchema,
+} from "../../src/auth/auth.schemas.js";
 
 describe("registration schemas", () => {
   it("trims and lowercases valid email addresses", () => {
@@ -125,5 +129,16 @@ describe("registration schemas", () => {
         tenantId: "11111111-1111-4111-8111-111111111111",
       }).success,
     ).toBe(false);
+  });
+
+  it("normalizes email and allows login without registration complexity rules", () => {
+    expect(loginSchema.parse({ email: "  User@Cinema.Local  ", password: "oldpassword" })).toEqual({
+      email: "user@cinema.local",
+      password: "oldpassword",
+    });
+    expect(loginSchema.safeParse({ email: "not-an-email", password: "Password1!" }).success).toBe(
+      false,
+    );
+    expect(loginSchema.safeParse({ email: "user@cinema.local", password: "" }).success).toBe(false);
   });
 });

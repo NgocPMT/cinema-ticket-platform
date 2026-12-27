@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ConflictException } from "@nestjs/common";
+import { ConflictException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { eq, inArray } from "drizzle-orm";
@@ -9,7 +9,7 @@ import { AuthService } from "../../src/auth/auth.service.js";
 import type { EnvConfig } from "../../src/config/env.schema.js";
 import * as schema from "../../src/database/schema.js";
 
-describe("AuthService registration (integration)", () => {
+describe("AuthService (integration)", () => {
   let pool: Pool;
   let db: ReturnType<typeof drizzle<typeof schema>>;
   let service: AuthService;
@@ -124,6 +124,47 @@ describe("AuthService registration (integration)", () => {
     });
     await expect(service.registerCustomer({ email, password: "Password1!" })).rejects.toThrow(
       ConflictException,
+    );
+  });
+
+  it("logs in with valid credentials and returns identical UnauthorizedException on invalid email or password", async () => {
+    const email = `login-${randomUUID()}@cinema.local`;
+    const registered = await service.registerCustomer({ email, password: "Password1!" });
+    createdUserIds.push(registered.user.id);
+
+    const loggedIn = await service.login({ email, password: "Password1!" });
+    expect(loggedIn.user).toEqual(registered.user);
+    expect(await service.verifyAccessToken(loggedIn.accessToken)).toMatchObject({
+      sub: registered.user.id,
+    });
+
+    await expect(
+      service.login({ email: `missing-${randomUUID()}@cinema.local`, password: "Password1!" }),
+    ).rejects.toThrow(new UnauthorizedException("Invalid email or password"));
+    await expect(service.login({ email, password: "WrongPassword1!" })).rejects.toThrow(
+      new UnauthorizedException("Invalid email or password"),
+    );
+  });
+
+  it("refreshes session with valid refresh token and rejects access, invalid, or deleted-user tokens", async () => {
+    const email = `refresh-${randomUUID()}@cinema.local`;
+    const registered = await service.registerCustomer({ email, password: "Password1!" });
+    createdUserIds.push(registered.user.id);
+
+    const refreshed = await service.refreshSession(registered.refreshToken);
+    expect(refreshed.user).toEqual(registered.user);
+    expect(await service.verifyAccessToken(refreshed.accessToken)).toMatchObject({
+      sub: registered.user.id,
+    });
+
+    await expect(service.refreshSession(registered.accessToken)).rejects.toThrow(
+      UnauthorizedException,
+    );
+    await expect(service.refreshSession("not-a-jwt")).rejects.toThrow(UnauthorizedException);
+
+    await db.delete(schema.users).where(eq(schema.users.id, registered.user.id));
+    await expect(service.refreshSession(registered.refreshToken)).rejects.toThrow(
+      UnauthorizedException,
     );
   });
 });

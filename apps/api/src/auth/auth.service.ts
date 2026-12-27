@@ -1,14 +1,15 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { ConflictException, Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { JwtService } from "@nestjs/jwt";
+import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { EnvConfig } from "../config/env.schema.js";
 import { getPgError, isUniqueViolation } from "../database/pg-errors.js";
 import * as schema from "../database/schema.js";
-import type { RegisterCustomerInput, RegisterManagerInput } from "./auth.schemas.js";
+import type { LoginInput, RegisterCustomerInput, RegisterManagerInput } from "./auth.schemas.js";
 import type { AuthSession, AuthUser, AuthUserResponse, JwtPayload } from "./auth.types.js";
 
 const scrypt = promisify(scryptCallback);
@@ -19,6 +20,8 @@ const HEX_PATTERN = /^[0-9a-f]+$/i;
 
 const ACCESS_TOKEN_TTL = "15m";
 const REFRESH_TOKEN_TTL = "7d";
+const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
+const INVALID_REFRESH_MESSAGE = "Invalid or expired refresh token";
 
 type UserRecord = typeof schema.users.$inferSelect;
 
@@ -96,6 +99,46 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async login(input: LoginInput): Promise<AuthSession> {
+    const [user] = await this.db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.email, input.email))
+      .limit(1);
+
+    if (!user) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
+    }
+
+    const isPasswordValid = await this.verifyPassword(input.password, user.passwordHash);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
+    }
+
+    return this.createSession(user);
+  }
+
+  async refreshSession(refreshToken: string): Promise<AuthSession> {
+    let payload: JwtPayload;
+    try {
+      payload = await this.verifyRefreshToken(refreshToken);
+    } catch {
+      throw new UnauthorizedException(INVALID_REFRESH_MESSAGE);
+    }
+
+    const [user] = await this.db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, payload.sub))
+      .limit(1);
+
+    if (!user) {
+      throw new UnauthorizedException(INVALID_REFRESH_MESSAGE);
+    }
+
+    return this.createSession(user);
   }
 
   private async createSession(user: UserRecord): Promise<AuthSession> {
