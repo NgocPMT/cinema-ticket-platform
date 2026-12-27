@@ -1,8 +1,10 @@
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { AuthService } from "../../src/auth/auth.service.js";
 import type { AuthUser } from "../../src/auth/auth.types.js";
 import type { EnvConfig } from "../../src/config/env.schema.js";
+import type * as schema from "../../src/database/schema.js";
 
 const ACCESS_SECRET = "a".repeat(32);
 const REFRESH_SECRET = "b".repeat(32);
@@ -26,7 +28,7 @@ function createAuthService(
     JWT_REFRESH_SECRET: overrides.JWT_REFRESH_SECRET ?? REFRESH_SECRET,
   });
 
-  return new AuthService(new JwtService(), config);
+  return new AuthService(new JwtService(), config, {} as NodePgDatabase<typeof schema>);
 }
 
 describe("AuthService", () => {

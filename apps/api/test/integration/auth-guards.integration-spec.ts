@@ -11,6 +11,7 @@ import { Roles } from "../../src/auth/decorators/roles.decorator.js";
 import { AuthGuard } from "../../src/auth/guards/auth.guard.js";
 import { RolesGuard } from "../../src/auth/guards/roles.guard.js";
 import { envSchema } from "../../src/config/env.schema.js";
+import { DatabaseModule } from "../../src/database/database.module.js";
 
 const managerUser: AuthUser = {
   sub: "11111111-1111-4111-8111-111111111111",
@@ -54,6 +55,7 @@ describe("AuthGuard & RolesGuard (integration)", () => {
           validationSchema: envSchema,
           envFilePath: [".env", "../../.env"],
         }),
+        DatabaseModule,
         AuthModule,
       ],
       controllers: [TestAuthController],
