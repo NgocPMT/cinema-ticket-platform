@@ -12,14 +12,52 @@ const baseValidEnv = {
 };
 
 describe("envSchema", () => {
-  it("applies defaults for NODE_ENV and PORT when omitted", () => {
+  it("applies defaults for NODE_ENV, PORT, and AWS resource settings when omitted", () => {
     const parsed = envSchema.parse(baseValidEnv);
 
     expect(parsed).toEqual({
       NODE_ENV: "development",
       PORT: 3000,
+      AWS_REGION: "us-east-1",
+      S3_FORCE_PATH_STYLE: false,
+      S3_POSTERS_BUCKET: "posters",
+      S3_QR_BUCKET: "qr-codes",
+      DYNAMODB_SEAT_STATE_TABLE: "seat-state",
       ...baseValidEnv,
     });
+  });
+
+  it("parses optional AWS endpoints and coerces S3_FORCE_PATH_STYLE boolean strings", () => {
+    const parsed = envSchema.parse({
+      ...baseValidEnv,
+      AWS_REGION: "ap-southeast-1",
+      AWS_ENDPOINT_URL: "http://localstack:4566",
+      S3_PUBLIC_ENDPOINT_URL: "http://localhost:4566",
+      S3_FORCE_PATH_STYLE: "true",
+      S3_POSTERS_BUCKET: "custom-posters",
+      S3_QR_BUCKET: "custom-qr",
+      DYNAMODB_SEAT_STATE_TABLE: "custom-seats",
+    });
+
+    expect(parsed).toMatchObject({
+      AWS_REGION: "ap-southeast-1",
+      AWS_ENDPOINT_URL: "http://localstack:4566",
+      S3_PUBLIC_ENDPOINT_URL: "http://localhost:4566",
+      S3_FORCE_PATH_STYLE: true,
+      S3_POSTERS_BUCKET: "custom-posters",
+      S3_QR_BUCKET: "custom-qr",
+      DYNAMODB_SEAT_STATE_TABLE: "custom-seats",
+    });
+
+    expect(
+      envSchema.parse({ ...baseValidEnv, S3_FORCE_PATH_STYLE: "false" }).S3_FORCE_PATH_STYLE,
+    ).toBe(false);
+    expect(envSchema.safeParse({ ...baseValidEnv, AWS_ENDPOINT_URL: "not-a-url" }).success).toBe(
+      false,
+    );
+    expect(
+      envSchema.safeParse({ ...baseValidEnv, S3_PUBLIC_ENDPOINT_URL: "not-a-url" }).success,
+    ).toBe(false);
   });
 
   it("coerces PORT from a numeric string", () => {
