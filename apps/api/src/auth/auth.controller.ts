@@ -1,15 +1,30 @@
-import { Body, Controller, Post, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { CookieOptions, Response } from "express";
+import type { CookieOptions, Request, Response } from "express";
 import type { EnvConfig } from "../config/env.schema.js";
 import {
+  type LoginInput,
+  loginSchema,
   type RegisterCustomerInput,
   registerCustomerSchema,
   type RegisterManagerInput,
   registerManagerSchema,
 } from "./auth.schemas.js";
 import { AuthService } from "./auth.service.js";
-import type { AuthResult } from "./auth.types.js";
+import type { AuthResult, AuthUser, AuthUserResponse } from "./auth.types.js";
+import { CurrentUser } from "./decorators/current-user.decorator.js";
+import { AuthGuard } from "./guards/auth.guard.js";
 
 const REFRESH_COOKIE_NAME = "refresh_token";
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -43,6 +58,50 @@ export class AuthController {
     const session = await this.authService.registerCustomer(body);
     this.setRefreshCookie(res, session.refreshToken);
     return { accessToken: session.accessToken, user: session.user };
+  }
+
+  @Post("login")
+  @HttpCode(HttpStatus.OK)
+  async login(
+    @Body({ schema: loginSchema }) body: LoginInput,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResult> {
+    const session = await this.authService.login(body);
+    this.setRefreshCookie(res, session.refreshToken);
+    return { accessToken: session.accessToken, user: session.user };
+  }
+
+  @Post("refresh")
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResult> {
+    const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (typeof refreshToken !== "string" || !refreshToken) {
+      throw new UnauthorizedException("Missing refresh token");
+    }
+
+    const session = await this.authService.refreshSession(refreshToken);
+    this.setRefreshCookie(res, session.refreshToken);
+    return { accessToken: session.accessToken, user: session.user };
+  }
+
+  @Post("logout")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  logout(@Res({ passthrough: true }) res: Response): void {
+    res.clearCookie(REFRESH_COOKIE_NAME, this.getRefreshCookieBaseOptions());
+  }
+
+  @Get("me")
+  @UseGuards(AuthGuard)
+  me(@CurrentUser() user: AuthUser): AuthUserResponse {
+    return {
+      id: user.sub,
+      email: user.email,
+      role: user.role,
+      tenantId: user.tenantId,
+    };
   }
 
   private getRefreshCookieBaseOptions(): CookieOptions {
