@@ -1,0 +1,13 @@
+import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module.js";
+import { AwsModule } from "../aws/aws.module.js";
+import { MoviesController } from "./movies.controller.js";
+import { MoviesService } from "./movies.service.js";
+
+@Module({
+  imports: [AuthModule, AwsModule],
+  controllers: [MoviesController],
+  providers: [MoviesService],
+  exports: [MoviesService],
+})
+export class MoviesModule {}
