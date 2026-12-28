@@ -1,7 +1,10 @@
 import { RoomTemplateIdSchema } from "@cinema/shared";
 import { z } from "zod";
 
-const roomNameSchema = z.string().trim().min(2).max(120);
+const MIN_ROOM_NAME_LENGTH = 2;
+const MAX_ROOM_NAME_LENGTH = 120;
+
+const roomNameSchema = z.string().trim().min(MIN_ROOM_NAME_LENGTH).max(MAX_ROOM_NAME_LENGTH);
 
 export const createRoomSchema = z.strictObject({
   name: roomNameSchema,

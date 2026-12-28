@@ -16,6 +16,7 @@ const scrypt = promisify(scryptCallback);
 
 const SALT_BYTES = 16;
 const KEY_LENGTH = 64;
+const PASSWORD_HASH_PARTS = 2;
 const HEX_PATTERN = /^[0-9a-f]+$/i;
 
 const ACCESS_TOKEN_TTL = "15m";
@@ -178,7 +179,7 @@ export class AuthService {
 
   async verifyPassword(password: string, storedHash: string): Promise<boolean> {
     const parts = storedHash.split(":");
-    if (parts.length !== 2) {
+    if (parts.length !== PASSWORD_HASH_PARTS) {
       return false;
     }
 

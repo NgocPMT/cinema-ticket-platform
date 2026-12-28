@@ -1,5 +1,5 @@
 import { Controller, Get } from "@nestjs/common";
-import { HealthCheck, HealthCheckService } from "@nestjs/terminus";
+import { HealthCheck, type HealthCheckResult, HealthCheckService } from "@nestjs/terminus";
 import { HealthService } from "./health.service.js";
 
 @Controller("health")
@@ -11,13 +11,13 @@ export class HealthController {
 
   @Get("live")
   @HealthCheck()
-  live() {
+  live(): Promise<HealthCheckResult> {
     return this.health.check([]);
   }
 
   @Get("ready")
   @HealthCheck()
-  ready() {
+  ready(): Promise<HealthCheckResult> {
     return this.health.check([() => this.healthService.isDatabaseHealthy("database")]);
   }
 }

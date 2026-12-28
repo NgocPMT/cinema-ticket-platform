@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const MIN_PORT = 1;
+const MAX_PORT = 65535;
+const DEFAULT_PORT = 3000;
+const MIN_JWT_SECRET_LENGTH = 32;
+
 const booleanEnvSchema = z
   .union([z.boolean(), z.enum(["true", "false"])])
   .transform((value) => value === true || value === "true")
@@ -7,11 +12,11 @@ const booleanEnvSchema = z
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  PORT: z.coerce.number().int().min(MIN_PORT).max(MAX_PORT).default(DEFAULT_PORT),
   CORS_ORIGIN: z.url(),
   DATABASE_URL: z.url(),
-  JWT_ACCESS_SECRET: z.string().min(32),
-  JWT_REFRESH_SECRET: z.string().min(32),
+  JWT_ACCESS_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
+  JWT_REFRESH_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
   AWS_REGION: z.string().min(1).default("us-east-1"),
   AWS_ENDPOINT_URL: z.url().optional(),
   S3_PUBLIC_ENDPOINT_URL: z.url().optional(),

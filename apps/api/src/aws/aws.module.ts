@@ -24,13 +24,13 @@ function createS3Client(
     {
       provide: S3_CLIENT,
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<EnvConfig, true>) =>
+      useFactory: (configService: ConfigService<EnvConfig, true>): S3Client =>
         createS3Client(configService, configService.get("AWS_ENDPOINT_URL", { infer: true })),
     },
     {
       provide: S3_PRESIGN_CLIENT,
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<EnvConfig, true>) =>
+      useFactory: (configService: ConfigService<EnvConfig, true>): S3Client =>
         createS3Client(
           configService,
           configService.get("S3_PUBLIC_ENDPOINT_URL", { infer: true }) ??
@@ -40,7 +40,7 @@ function createS3Client(
     {
       provide: DYNAMODB_DOC_CLIENT,
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<EnvConfig, true>) => {
+      useFactory: (configService: ConfigService<EnvConfig, true>): DynamoDBDocumentClient => {
         const endpoint = configService.get("AWS_ENDPOINT_URL", { infer: true });
         const client = new DynamoDBClient({
           region: configService.get("AWS_REGION", { infer: true }),

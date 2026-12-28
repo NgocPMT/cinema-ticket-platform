@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { HealthIndicatorService } from "@nestjs/terminus";
+import { type HealthIndicatorResult, HealthIndicatorService } from "@nestjs/terminus";
 import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
@@ -11,7 +11,7 @@ export class HealthService {
     @InjectDrizzle() private readonly db: NodePgDatabase,
   ) {}
 
-  isDatabaseHealthy(key: string) {
+  isDatabaseHealthy(key: string): Promise<HealthIndicatorResult> {
     return this.healthIndicatorService
       .check(key)
       .attempt(async () => {

@@ -58,40 +58,16 @@ export class DynamoSeatService {
       },
     }));
 
+    const batches: WriteRequest[][] = [];
     for (let i = 0; i < requests.length; i += BATCH_WRITE_LIMIT) {
-      await this.writeBatchWithRetries(requests.slice(i, i + BATCH_WRITE_LIMIT));
+      batches.push(requests.slice(i, i + BATCH_WRITE_LIMIT));
     }
+
+    await Promise.all(batches.map((batch) => this.writeBatchWithRetries(batch)));
   }
 
-  async listSeats(showtimeId: string): Promise<SeatStateRecord[]> {
-    const items: SeatStateRecord[] = [];
-    let exclusiveStartKey: Record<string, unknown> | undefined;
-
-    do {
-      const response = await this.docClient.send(
-        new QueryCommand({
-          TableName: this.tableName,
-          KeyConditionExpression: "showtime_id = :showtimeId",
-          ExpressionAttributeValues: {
-            ":showtimeId": showtimeId,
-          },
-          ExclusiveStartKey: exclusiveStartKey,
-        }),
-      );
-
-      for (const raw of (response.Items ?? []) as RawSeatItem[]) {
-        items.push({
-          seatId: raw.seat_id,
-          status: raw.status,
-          ...(raw.order_id !== undefined ? { orderId: raw.order_id } : {}),
-          ...(raw.checked_in_at !== undefined ? { checkedInAt: raw.checked_in_at } : {}),
-        });
-      }
-
-      exclusiveStartKey = response.LastEvaluatedKey as Record<string, unknown> | undefined;
-    } while (exclusiveStartKey);
-
-    return items;
+  listSeats(showtimeId: string): Promise<SeatStateRecord[]> {
+    return this.queryAllPages(showtimeId, [], undefined);
   }
 
   countSeats(seats: readonly SeatStateRecord[]): SeatCountSummary {
@@ -117,28 +93,58 @@ export class DynamoSeatService {
     };
   }
 
-  private async writeBatchWithRetries(batch: WriteRequest[]): Promise<void> {
-    let pending: WriteRequest[] = batch;
+  private async queryAllPages(
+    showtimeId: string,
+    accumulated: SeatStateRecord[],
+    exclusiveStartKey: Record<string, unknown> | undefined,
+  ): Promise<SeatStateRecord[]> {
+    const response = await this.docClient.send(
+      new QueryCommand({
+        TableName: this.tableName,
+        KeyConditionExpression: "showtime_id = :showtimeId",
+        ExpressionAttributeValues: {
+          ":showtimeId": showtimeId,
+        },
+        ExclusiveStartKey: exclusiveStartKey,
+      }),
+    );
 
-    for (let attempt = 0; attempt <= MAX_UNPROCESSED_RETRIES; attempt++) {
-      const response = await this.docClient.send(
-        new BatchWriteCommand({
-          RequestItems: {
-            [this.tableName]: pending,
-          },
-        }),
-      );
+    const pageItems = ((response.Items ?? []) as RawSeatItem[]).map((raw) => ({
+      seatId: raw.seat_id,
+      status: raw.status,
+      ...(raw.order_id !== undefined ? { orderId: raw.order_id } : {}),
+      ...(raw.checked_in_at !== undefined ? { checkedInAt: raw.checked_in_at } : {}),
+    }));
 
-      const unprocessed = response.UnprocessedItems?.[this.tableName] ?? [];
-      if (unprocessed.length === 0) {
-        return;
-      }
-
-      pending = unprocessed;
+    const combined = [...accumulated, ...pageItems];
+    const nextKey = response.LastEvaluatedKey as Record<string, unknown> | undefined;
+    if (!nextKey) {
+      return combined;
     }
 
-    throw new Error(
-      `Failed to write ${pending.length} unprocessed seat items to DynamoDB after ${MAX_UNPROCESSED_RETRIES} retries`,
+    return this.queryAllPages(showtimeId, combined, nextKey);
+  }
+
+  private async writeBatchWithRetries(batch: WriteRequest[], attempt = 0): Promise<void> {
+    const response = await this.docClient.send(
+      new BatchWriteCommand({
+        RequestItems: {
+          [this.tableName]: batch,
+        },
+      }),
     );
+
+    const unprocessed = response.UnprocessedItems?.[this.tableName] ?? [];
+    if (unprocessed.length === 0) {
+      return;
+    }
+
+    if (attempt >= MAX_UNPROCESSED_RETRIES) {
+      throw new Error(
+        `Failed to write ${unprocessed.length} unprocessed seat items to DynamoDB after ${MAX_UNPROCESSED_RETRIES} retries`,
+      );
+    }
+
+    await this.writeBatchWithRetries(unprocessed, attempt + 1);
   }
 }

@@ -3,5 +3,32 @@
   "options": {
     "typeAware": true
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**"]
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**"],
+  "rules": {
+    "no-magic-numbers": [
+      "error",
+      {
+        "ignore": [-1, 0, 1],
+        "ignoreArrayIndexes": true,
+        "ignoreDefaultValues": true,
+        "ignoreTypeIndexes": true
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/explicit-function-return-type": ["error", { "allowExpressions": true }],
+    "no-await-in-loop": "error",
+    "no-console": "error",
+    "eqeqeq": "error",
+    "prefer-const": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/test/**", "**/*.spec.ts", "**/*.test.ts", "**/*.integration-spec.ts"],
+      "rules": {
+        "no-magic-numbers": "off",
+        "typescript/explicit-function-return-type": "off",
+        "no-await-in-loop": "off"
+      }
+    }
+  ]
 }

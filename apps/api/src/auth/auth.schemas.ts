@@ -3,12 +3,20 @@ import { z } from "zod";
 const TENANT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SPECIAL_CHAR_PATTERN = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/;
 
-const emailSchema = z.string().trim().toLowerCase().max(255).pipe(z.email());
+const MAX_EMAIL_LENGTH = 255;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
+const MIN_TENANT_NAME_LENGTH = 2;
+const MAX_TENANT_NAME_LENGTH = 120;
+const MIN_TENANT_SLUG_LENGTH = 2;
+const MAX_TENANT_SLUG_LENGTH = 120;
+
+const emailSchema = z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email());
 
 const registrationPasswordSchema = z
   .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(128, "Password must be at most 128 characters")
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+  .max(MAX_PASSWORD_LENGTH, `Password must be at most ${MAX_PASSWORD_LENGTH} characters`)
   .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
   .regex(/[a-z]/, "Password must contain at least one lowercase letter")
   .regex(/[0-9]/, "Password must contain at least one number")
@@ -17,12 +25,12 @@ const registrationPasswordSchema = z
 export const registerManagerSchema = z.strictObject({
   email: emailSchema,
   password: registrationPasswordSchema,
-  tenantName: z.string().trim().min(2).max(120),
+  tenantName: z.string().trim().min(MIN_TENANT_NAME_LENGTH).max(MAX_TENANT_NAME_LENGTH),
   tenantSlug: z
     .string()
     .trim()
-    .min(2)
-    .max(120)
+    .min(MIN_TENANT_SLUG_LENGTH)
+    .max(MAX_TENANT_SLUG_LENGTH)
     .regex(TENANT_SLUG_PATTERN, "Slug must contain lowercase letters, numbers, and single hyphens"),
 });
 
@@ -33,7 +41,7 @@ export const registerCustomerSchema = z.strictObject({
 
 export const loginSchema = z.strictObject({
   email: emailSchema,
-  password: z.string().min(1).max(128),
+  password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
 });
 
 export type RegisterManagerInput = z.infer<typeof registerManagerSchema>;
