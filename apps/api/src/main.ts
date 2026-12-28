@@ -4,7 +4,7 @@ import { AppModule } from "./app.module.js";
 import type { EnvConfig } from "./config/env.schema.js";
 import { configureApp } from "./setup-app.js";
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   configureApp(app);
 

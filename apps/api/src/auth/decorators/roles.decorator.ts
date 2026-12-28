@@ -1,6 +1,6 @@
 import type { Role } from "@cinema/shared";
-import { SetMetadata } from "@nestjs/common";
+import { type CustomDecorator, SetMetadata } from "@nestjs/common";
 
 export const ROLES_KEY = "roles";
 
-export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
+export const Roles = (...roles: Role[]): CustomDecorator<string> => SetMetadata(ROLES_KEY, roles);

@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-export const MAX_POSTER_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_POSTER_SIZE_MB = 5;
+const BYTES_PER_KB = 1024;
+const KB_PER_MB = 1024;
+export const MAX_POSTER_SIZE_BYTES = MAX_POSTER_SIZE_MB * KB_PER_MB * BYTES_PER_KB;
 
 export const POSTER_MIME_TO_EXT = {
   "image/jpeg": "jpg",
@@ -15,10 +18,15 @@ export const posterUploadUrlSchema = z.strictObject({
   fileSizeBytes: z.number().int().min(1).max(MAX_POSTER_SIZE_BYTES),
 });
 
-const movieTitleSchema = z.string().trim().min(1).max(200);
-const movieDescriptionSchema = z.string().trim().max(2000).nullable();
-const movieDurationSchema = z.number().int().min(1).max(600);
-const posterS3KeySchema = z.string().trim().min(1).max(512).nullable();
+const MAX_MOVIE_TITLE_LENGTH = 200;
+const MAX_MOVIE_DESCRIPTION_LENGTH = 2000;
+const MAX_MOVIE_DURATION_MINUTES = 600;
+const MAX_POSTER_S3_KEY_LENGTH = 512;
+
+const movieTitleSchema = z.string().trim().min(1).max(MAX_MOVIE_TITLE_LENGTH);
+const movieDescriptionSchema = z.string().trim().max(MAX_MOVIE_DESCRIPTION_LENGTH).nullable();
+const movieDurationSchema = z.number().int().min(1).max(MAX_MOVIE_DURATION_MINUTES);
+const posterS3KeySchema = z.string().trim().min(1).max(MAX_POSTER_S3_KEY_LENGTH).nullable();
 
 export const createMovieSchema = z.strictObject({
   title: movieTitleSchema,
