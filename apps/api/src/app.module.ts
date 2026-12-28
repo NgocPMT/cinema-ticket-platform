@@ -4,6 +4,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { envSchema } from "./config/env.schema.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { MoviesModule } from "./movies/movies.module.js";
 import { RoomsModule } from "./rooms/rooms.module.js";
 
 @Module({
@@ -16,6 +17,7 @@ import { RoomsModule } from "./rooms/rooms.module.js";
     DatabaseModule,
     AuthModule,
     HealthModule,
+    MoviesModule,
     RoomsModule,
   ],
 })
